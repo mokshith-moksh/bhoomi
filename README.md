@@ -199,6 +199,37 @@ Expected: `{"status":"ready","checks":{"redis":"ok"}}`. A `503` here means Redis
 
 Then open the Vercel URL, enter an application number and press **Search**. You should see the progress bar advance and end in a result.
 
+### Alternative: backend on Vercel (Mumbai)
+
+Use this instead of Render if the backend must run in India. The government service did not accept connections from Render's regions during testing.
+
+The backend then runs as a Vercel Function in the `bom1` (Mumbai) region. It is a **second Vercel project** on the same repository, separate from the frontend project.
+
+1. In Vercel choose **Add New → Project** and import the repository again.
+2. Set **Root Directory** to `apps/backend`. Leave "Include files outside the root directory in the Build Step" enabled.
+3. Leave Framework Preset as **Other** and the build settings empty; `apps/backend/vercel.json` supplies them, including the region and a 300 second function limit.
+4. Add the environment variables:
+
+   | Variable | Value |
+   | --- | --- |
+   | `NODE_ENV` | `production` |
+   | `FRONTEND_ORIGIN` | `https://YOUR-FRONTEND-VERCEL-URL` |
+   | `UPSTASH_REDIS_REST_URL` | from Upstash |
+   | `UPSTASH_REDIS_REST_TOKEN` | from Upstash |
+
+   The tuning variables (`HTTP_TIMEOUT_MS` and so on) are optional and default to the same values as on Render.
+5. Deploy, then open `https://YOUR-BACKEND-VERCEL-URL/api/ready`. It should show `{"status":"ready","checks":{"redis":"ok"}}`.
+6. In the **frontend** project set `VITE_API_BASE_URL` to the backend project's URL and redeploy it.
+
+How it differs from a long-running server (`src/vercel.ts`):
+
+- A search keeps running after its `202` response because the function registers it with Vercel's `waitUntil`. This needs Fluid Compute, which is the default for new projects.
+- A function may run for at most 300 seconds, so each search is stopped at 270 seconds and recorded as `SEARCH_INCOMPLETE` with reason `INTERRUPTED`. Searching again continues from the cache. Change the limit with `MAX_SEARCH_DURATION_MS`, keeping it below `maxDuration` in `vercel.json`.
+- Vercel may run several instances. Outbound pacing is still global because it is coordinated in Redis; the per-IP limiter and the cap on simultaneous searches are per instance.
+- If your plan does not allow a 300 second `maxDuration`, lower it in `vercel.json` and set `MAX_SEARCH_DURATION_MS` about 30 seconds below it.
+
+Use a production deployment URL for the backend. Preview deployments are protected by Vercel login by default, which blocks the browser's API calls.
+
 ## API reference
 
 Base URL: the backend. All bodies are JSON.

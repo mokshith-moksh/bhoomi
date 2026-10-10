@@ -1,7 +1,9 @@
 import { defineConfig } from 'tsup';
 
 export default defineConfig({
-  entry: ['src/server.ts'],
+  // server.ts is the long-running server (Render, Docker); vercel.ts is the Vercel function entry.
+  entry: ['src/server.ts', 'src/vercel.ts'],
+  splitting: false,
   format: ['esm'],
   target: 'node20',
   platform: 'node',

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { buildServices } from '../src/container';
+import { silentLogger } from '../src/logger';
 import { keys } from '../src/redis/keys';
 import { createWorld, doubleEncoded, FILTERS, input, recordRow, replies, surveyorRow } from './harness';
 
@@ -591,5 +593,36 @@ describe('circuit breaker', () => {
     gov.seed(THREE).forever('ALPHA', replies.body('garbage'));
     await search(TARGET);
     expect(await store.get(keys.dispatchBlock)).toBeNull();
+  });
+});
+
+describe('serverless hosting', () => {
+  it('hands each running search to the host keep-alive hook', async () => {
+    const { clock, store, gov, config } = createWorld();
+    gov.seed(THREE);
+    const kept: Promise<unknown>[] = [];
+    const { service } = buildServices({
+      config, store, clock, fetchImpl: gov.fetch, logger: silentLogger,
+      keepAlive: (work) => kept.push(work),
+    });
+
+    const { body } = await service.create(input(TARGET));
+    expect(kept).toHaveLength(1);
+
+    // The promise given to the host settles only once the final state is saved.
+    await kept[0];
+    expect((await service.get(body.searchId))?.status).toBe('FOUND');
+  });
+
+  it('ends a search cleanly as SEARCH_INCOMPLETE when the time limit is reached', async () => {
+    const { gov, service, search } = createWorld({ maxSearchDurationMs: 40 });
+    gov.seed(THREE).forever('VINODBK', replies.hang());
+
+    const result = await search('99999999999999');
+
+    expect(result).toMatchObject({ status: 'SEARCH_INCOMPLETE', reason: 'INTERRUPTED', surveyorsChecked: 1 });
+    // The process is still healthy and accepts the follow-up search.
+    await expect(service.create(input('12345678'))).resolves.toMatchObject({ httpStatus: 202 });
+    await service.shutdown();
   });
 });

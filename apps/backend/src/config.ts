@@ -23,6 +23,7 @@ const envSchema = z.object({
   CIRCUIT_OPEN_MS: int(30000, 1000, 600000),
   MAX_BLOCK_WAIT_MS: int(60000, 0, 600000),
   MAX_DISPATCH_WAIT_MS: int(120000, 1000, 900000),
+  MAX_SEARCH_DURATION_MS: int(0, 0, 3600000),
 });
 
 export interface AppConfig {
@@ -49,6 +50,11 @@ export interface AppConfig {
   /** Cooldown applied after HTTP 429 when the server sends no usable Retry-After. */
   defaultRetryAfterMs: number;
   backoffBaseMs: number;
+  /**
+   * Hard limit on how long one search may run; 0 means no limit. Needed on hosts that stop the
+   * process after a fixed time (serverless functions), so the search can end cleanly first.
+   */
+  maxSearchDurationMs: number;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -104,5 +110,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     maxDispatchWaitMs: e.MAX_DISPATCH_WAIT_MS,
     defaultRetryAfterMs: 30000,
     backoffBaseMs: 1000,
+    maxSearchDurationMs: e.MAX_SEARCH_DURATION_MS,
   };
 }

@@ -29,7 +29,14 @@ export interface SearchServiceOptions {
   staleJobMs: number;
   heartbeatIntervalMs: number;
   maxActiveSearches: number;
+  maxSearchDurationMs: number;
 }
+
+/**
+ * Tells the host that background work is still running after the HTTP response was sent.
+ * A long-lived server needs nothing here; a serverless host must be told or it freezes the process.
+ */
+export type KeepAlive = (work: Promise<unknown>) => void;
 
 const INFLIGHT_TTL_MS = 30 * 60 * 1000;
 const CANCEL_TTL_MS = 60 * 60 * 1000;
@@ -63,6 +70,7 @@ export class SearchService {
     private readonly clock: Clock,
     private readonly options: SearchServiceOptions,
     private readonly logger: Logger,
+    private readonly keepAlive: KeepAlive = () => {},
     private readonly instanceId: string = randomUUID(),
   ) {}
 
@@ -172,6 +180,7 @@ export class SearchService {
       .catch((err) => this.logger.error('search crashed', { searchId: id, error: describeError(err) }))
       .finally(() => this.active.delete(id));
     this.active.set(id, { controller, done });
+    this.keepAlive(done);
   }
 
   private async run(job: JobState, controller: AbortController): Promise<void> {
@@ -207,6 +216,13 @@ export class SearchService {
       heartbeat.unref();
     }
 
+    // Stop cleanly before a host-imposed time limit would kill the process mid-search.
+    let deadline: NodeJS.Timeout | undefined;
+    if (this.options.maxSearchDurationMs > 0) {
+      deadline = setTimeout(() => controller.abort(new SearchInterrupted()), this.options.maxSearchDurationMs);
+      deadline.unref();
+    }
+
     let outcome: SearchOutcome;
     try {
       view.status = 'RUNNING';
@@ -229,6 +245,7 @@ export class SearchService {
       outcome = { status: 'SEARCH_INCOMPLETE', reason: 'INTERNAL_ERROR' };
     } finally {
       clearInterval(heartbeat);
+      clearTimeout(deadline);
     }
 
     this.applyOutcome(job, outcome);
