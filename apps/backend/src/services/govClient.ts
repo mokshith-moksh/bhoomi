@@ -42,6 +42,17 @@ export function parseRetryAfter(header: string | null, nowMs: number): number | 
   return Math.max(0, date - nowMs);
 }
 
+/**
+ * Node's fetch reports every connection problem as a bare "TypeError: fetch failed" and puts the
+ * real reason (ENOTFOUND, ECONNRESET, UND_ERR_CONNECT_TIMEOUT, a certificate error...) on
+ * `cause.code`. Only that short code is surfaced, never the message.
+ */
+function networkErrorCode(err: unknown): string | null {
+  const cause = (err as { cause?: { code?: unknown; errors?: Array<{ code?: unknown }> } } | null)?.cause;
+  const code = cause?.code ?? cause?.errors?.[0]?.code;
+  return typeof code === 'string' && /^[A-Z0-9_]{3,60}$/.test(code) ? code : null;
+}
+
 export class GovClient {
   constructor(
     private readonly fetchImpl: FetchLike,
@@ -124,7 +135,7 @@ export class GovClient {
       }
       const name = err instanceof Error ? err.name : 'Error';
       if (name === 'TimeoutError') return { kind: 'transient', cause: 'timeout', detail: 'timed out' };
-      return { kind: 'transient', cause: 'network', detail: name };
+      return { kind: 'transient', cause: 'network', detail: networkErrorCode(err) ?? name };
     } finally {
       clearTimeout(timer);
     }
