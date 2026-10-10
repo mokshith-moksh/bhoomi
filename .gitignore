@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+.vercel/
+apps/frontend/test-results/
+apps/frontend/playwright-report/
+*.tsbuildinfo
+.turbo/

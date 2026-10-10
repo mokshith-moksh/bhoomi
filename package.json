@@ -1,0 +1,29 @@
+{
+  "name": "bhoomojini-lookup",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Find the surveyor allotted to a Karnataka Bhoomojini application number",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:backend": "turbo run dev --filter=@bhoomojini/backend",
+    "dev:frontend": "turbo run dev --filter=@bhoomojini/frontend",
+    "build": "turbo run build",
+    "build:backend": "turbo run build --filter=@bhoomojini/backend",
+    "build:frontend": "turbo run build --filter=@bhoomojini/frontend",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:e2e": "turbo run test:e2e --filter=@bhoomojini/frontend",
+    "check": "turbo run typecheck test build"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.7"
+  },
+  "packageManager": "npm@11.12.1"
+}

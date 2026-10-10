@@ -1,0 +1,34 @@
+# Render Blueprint for the backend only. The frontend is deployed separately on Vercel.
+services:
+  - type: web
+    name: bhoomojini-lookup-api
+    runtime: node
+    rootDir: apps/backend
+    # Dependencies are installed from the monorepo root so the shared package resolves.
+    # --include=dev is required because NODE_ENV=production would otherwise skip the build tools.
+    buildCommand: cd ../.. && npm ci --include=dev && npx turbo run build --filter=@bhoomojini/backend
+    startCommand: node dist/server.js
+    healthCheckPath: /api/health
+    # Keep a single instance unless you have read the "Scaling" section of the README.
+    numInstances: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false
+      - key: HTTP_TIMEOUT_MS
+        value: "15000"
+      - key: MIN_REQUEST_INTERVAL_MS
+        value: "1000"
+      - key: MAX_REQUESTS_PER_SEARCH
+        value: "60"
+      - key: MAX_RETRIES
+        value: "2"
+      - key: CACHE_TTL_SECONDS
+        value: "300"
