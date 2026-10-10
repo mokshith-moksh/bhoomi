@@ -493,3 +493,4 @@ Move to a queue with dedicated workers when searches must survive restarts, when
 6. **Keep the dispatcher.** The Redis-coordinated gate remains the single place outbound requests are paced. BullMQ's own rate limiter can be added on top but should not replace the 429 and circuit-breaker handling.
 7. **Cancellation** stays as it is: the cancel flag in Redis is checked between surveyors.
 # bhoomi
+# bhoomi
