@@ -1,0 +1,32 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "app": {
+      "root": ".",
+      "runtime": "container"
+    },
+    "bhoomojini-lookup-api": {
+      "root": "apps/backend",
+      "framework": "express",
+      "buildCommand": "cd ../.. && npm ci --include=dev && npx turbo run build --filter=@bhoomojini/backend"
+    },
+    "frontend": {
+      "root": "apps/frontend",
+      "framework": "vite"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "bhoomojini-lookup-api"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "app"
+      }
+    }
+  ]
+}
