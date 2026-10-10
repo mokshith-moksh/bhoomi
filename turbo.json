@@ -5,7 +5,12 @@
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", "!tests/**", "!e2e/**", "!**/*.test.ts", "!**/*.test.tsx"],
       "outputs": ["dist/**"],
-      "env": ["VITE_API_BASE_URL", "VITE_POLL_INTERVAL_MS"]
+      "env": ["VITE_API_BASE_URL", "VITE_POLL_INTERVAL_MS",
+        "KV_REST_API_READ_ONLY_TOKEN",
+        "KV_URL",
+        "REDIS_URL",
+        "KV_REST_API_URL",
+        "KV_REST_API_TOKEN" ]
     },
     "typecheck": { "dependsOn": ["^typecheck"] },
     "test": { "dependsOn": ["^typecheck"] },
